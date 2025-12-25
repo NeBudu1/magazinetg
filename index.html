@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Интернет Магазин</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --tg-theme-bg-color: #ffffff;
+            --tg-theme-text-color: #000000;
+            --tg-theme-hint-color: #999999;
+            --tg-theme-link-color: #2481cc;
+            --tg-theme-button-color: #2481cc;
+            --tg-theme-button-text-color: #ffffff;
+            --primary-color: #2481cc;
+            --accent-color: #ff6b6b;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--tg-theme-bg-color);
+            color: var(--tg-theme-text-color);
+            padding-bottom: 80px;
+            overflow-x: hidden;
+        }
+
+        .header {
+            position: sticky;
+            top: 0;
+            background: var(--tg-theme-bg-color);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .cart-icon {
+            position: relative;
+            cursor: pointer;
+            font-size: 24px;
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--accent-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .search-bar {
+            padding: 0 20px 15px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .categories {
+            display: flex;
+            gap: 10px;
+            padding: 10px 20px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .categories::-webkit-scrollbar {
+            display: none;
+        }
+
+        .category-btn {
+            padding: 8px 18px;
+            border: 2px solid var(--primary-color);
+            background: white;
+            color: var(--primary-color);
+            border-radius: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .category-btn.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .products {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .product-card:active {
+            transform: scale(0.95);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 40px;
+        }
+
+        .product-info {
+            padding: 12px;
+        }
+
+        .product-name {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .product-price {
+            color: var(--primary-color);
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .product-old-price {
+            color: #999;
+            text-decoration: line-through;
+            font-size: 14px;
+            margin-left: 5px;
+        }
+
+        .add-to-cart-btn {
+            width: 100%;
+            padding: 8px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .add-to-cart-btn:active {
+            background: #1a66a6;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-content {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            max-height: 90vh;
+            background: var(--tg-theme-bg-color);
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            animation: slideUp 0.3s;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .close-btn {
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .product-detail-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 80px;
+        }
+
+        .product-detail-name {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .product-detail-description {
+            color: var(--tg-theme-hint-color);
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .product-detail-price {
+            font-size: 28px;
+            color: var(--primary-color);
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .cart-items {
+            margin-bottom: 20px;
+        }
+
+        .cart-item {
+            display: flex;
+            gap: 15px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        .cart-item-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 30px;
+        }
+
+        .cart-item-info {
+            flex: 1;
+        }
+
+        .cart-item-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .cart-item-price {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .qty-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quantity {
+            font-weight: bold;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .cart-total {
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .total-row.final {
+            font-size: 22px;
+            font-weight: bold;
+            color: var(--primary-color);
+            border-top: 2px solid #ddd;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .checkout-btn:active {
+            background: #e55555;
+        }
+
+        .empty-cart {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--tg-theme-hint-color);
+        }
+
+        .empty-cart-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: var(--accent-color);
+            color: white;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--tg-theme-hint-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">🛍 Магазин</div>
+        <div class="cart-icon" onclick="openCart()">
+            🛒
+            <span class="cart-badge" id="cartBadge">0</span>
+        </div>
+    </div>
+
+    <div class="search-bar">
+        <input type="text" class="search-input" placeholder="🔍 Поиск товаров..." id="searchInput">
+    </div>
+
+    <div class="categories" id="categories"></div>
+
+    <div class="products" id="products"></div>
+
+    <!-- Модальное окно товара -->
+    <div class="modal" id="productModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Товар</div>
+                <div class="close-btn" onclick="closeProductModal()">&times;</div>
+            </div>
+            <div id="productDetail"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно корзины -->
+    <div class="modal" id="cartModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Корзина</div>
+                <div class="close-btn" onclick="closeCart()">&times;</div>
+            </div>
+            <div id="cartContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        // Применяем тему Telegram
+        document.documentElement.style.setProperty('--tg-theme-bg-color', tg.themeParams.bg_color || '#ffffff');
+        document.documentElement.style.setProperty('--tg-theme-text-color', tg.themeParams.text_color || '#000000');
+        document.documentElement.style.setProperty('--tg-theme-hint-color', tg.themeParams.hint_color || '#999999');
+        document.documentElement.style.setProperty('--primary-color', tg.themeParams.button_color || '#2481cc');
+
+        // Пример товаров
+        const products = [
+            { id: 1, name: 'iPhone 15 Pro', price: 89990, oldPrice: 99990, category: 'Электроника', emoji: '📱', description: 'Новейший флагман Apple с процессором A17 Pro, титановым корпусом и камерой 48 МП' },
+            { id: 2, name: 'MacBook Air M3', price: 119990, category: 'Электроника', emoji: '💻', description: '13.6" дисплей Liquid Retina, чип M3, 8 ГБ RAM, 256 ГБ SSD' },
+            { id: 3, name: 'AirPods Pro 2', price: 24990, oldPrice: 29990, category: 'Аудио', emoji: '🎧', description: 'Активное шумоподавление, адаптивное аудио, до 30 часов работы' },
+            { id: 4, name: 'Apple Watch Ultra 2', price: 79990, category: 'Часы', emoji: '⌚', description: 'Титановый корпус, GPS, глубиномер, до 36 часов работы' },
+            { id: 5, name: 'iPad Pro 12.9"', price: 149990, category: 'Планшеты', emoji: '📱', description: 'Чип M2, дисплей Liquid Retina XDR, Face ID, поддержка Apple Pencil' },
+            { id: 6, name: 'Sony WH-1000XM5', price: 29990, category: 'Аудио', emoji: '🎧', description: 'Премиум наушники с лучшим шумоподавлением, Hi-Res Audio' },
+            { id: 7, name: 'Samsung Galaxy S24', price: 74990, category: 'Электроника', emoji: '📱', description: 'Snapdragon 8 Gen 3, 6.2" Dynamic AMOLED, камера 50 МП' },
+            { id: 8, name: 'Nintendo Switch OLED', price: 34990, category: 'Игры', emoji: '🎮', description: '7" OLED-экран, 64 ГБ памяти, улучшенная подставка' }
+        ];
+
+        let cart = {};
+        let currentCategory = 'Все';
+
+        function init() {
+            renderCategories();
+            renderProducts();
+            updateCartBadge();
+            setupSearch();
+        }
+
+        function renderCategories() {
+            const categories = ['Все', ...new Set(products.map(p => p.category))];
+            const categoriesEl = document.getElementById('categories');
+            categoriesEl.innerHTML = categories.map(cat => 
+                `<button class="category-btn ${cat === currentCategory ? 'active' : ''}" 
+                         onclick="filterByCategory('${cat}')">${cat}</button>`
+            ).join('');
+        }
+
+        function filterByCategory(category) {
+            currentCategory = category;
+            renderCategories();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const filtered = currentCategory === 'Все' 
+                ? products 
+                : products.filter(p => p.category === currentCategory);
+            
+            const productsEl = document.getElementById('products');
+            productsEl.innerHTML = filtered.map(product => `
+                <div class="product-card" onclick="openProduct(${product.id})">
+                    <div class="product-image">${product.emoji}</div>
+                    <div class="product-info">
+                        ${product.oldPrice ? '<div class="badge">СКИДКА</div>' : ''}
+                        <div class="product-name">${product.name}</div>
+                        <div class="product-price">
+                            ${product.price.toLocaleString()} ₽
+                            ${product.oldPrice ? `<span class="product-old-price">${product.oldPrice.toLocaleString()} ₽</span>` : ''}
+                        </div>
+                        <button class="add-to-cart-btn" onclick="event.stopPropagation(); addToCart(${product.id})">
+                            В корзину
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openProduct(id) {
+            const product = products.find(p => p.id === id);
+            const modal = document.getElementById('productModal');
+            const detail = document.getElementById('productDetail');
+            
+            detail.innerHTML = `
+                <div class="product-detail-image">${product.emoji}</div>
+                ${product.oldPrice ? '<div class="badge">СКИДКА</div>' : ''}
+                <div class="product-detail-name">${product.name}</div>
+                <div class="product-detail-description">${product.description}</div>
+                <div class="product-detail-price">
+                    ${product.price.toLocaleString()} ₽
+                    ${product.oldPrice ? `<span class="product-old-price">${product.oldPrice.toLocaleString()} ₽</span>` : ''}
+                </div>
+                <button class="checkout-btn" onclick="addToCart(${product.id}); closeProductModal();">
+                    Добавить в корзину
+                </button>
+            `;
+            
+            modal.style.display = 'block';
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function closeProductModal() {
+            document.getElementById('productModal').style.display = 'none';
+        }
+
+        function addToCart(id) {
+            if (!cart[id]) {
+                cart[id] = 0;
+            }
+            cart[id]++;
+            updateCartBadge();
+            tg.HapticFeedback.notificationOccurred('success');
+            tg.showPopup({
+                message: 'Товар добавлен в корзину!',
+                buttons: [{type: 'ok'}]
+            });
+        }
+
+        function updateCartBadge() {
+            const total = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+            document.getElementById('cartBadge').textContent = total;
+        }
+
+        function openCart() {
+            const modal = document.getElementById('cartModal');
+            const content = document.getElementById('cartContent');
+            
+            if (Object.keys(cart).length === 0) {
+                content.innerHTML = `
+                    <div class="empty-cart">
+                        <div class="empty-cart-icon">🛒</div>
+                        <div>Ваша корзина пуста</div>
+                    </div>
+                `;
+                modal.style.display = 'block';
+                return;
+            }
+
+            let total = 0;
+            let itemsHtml = Object.keys(cart).map(id => {
+                const product = products.find(p => p.id == id);
+                const qty = cart[id];
+                const subtotal = product.price * qty;
+                total += subtotal;
+
+                return `
+                    <div class="cart-item">
+                        <div class="cart-item-image">${product.emoji}</div>
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">${product.name}</div>
+                            <div class="cart-item-price">${product.price.toLocaleString()} ₽</div>
+                            <div class="quantity-controls">
+                                <button class="qty-btn" onclick="changeQty(${id}, -1)">−</button>
+                                <div class="quantity">${qty}</div>
+                                <button class="qty-btn" onclick="changeQty(${id}, 1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            content.innerHTML = `
+                <div class="cart-items">${itemsHtml}</div>
+                <div class="cart-total">
+                    <div class="total-row">
+                        <span>Товары:</span>
+                        <span>${total.toLocaleString()} ₽</span>
+                    </div>
+                    <div class="total-row">
+                        <span>Доставка:</span>
+                        <span>Бесплатно</span>
+                    </div>
+                    <div class="total-row final">
+                        <span>Итого:</span>
+                        <span>${total.toLocaleString()} ₽</span>
+                    </div>
+                </div>
+                <button class="checkout-btn" onclick="checkout()">
+                    Оформить заказ
+                </button>
+            `;
+            
+            modal.style.display = 'block';
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function closeCart() {
+            document.getElementById('cartModal').style.display = 'none';
+        }
+
+        function changeQty(id, delta) {
+            cart[id] += delta;
+            if (cart[id] <= 0) {
+                delete cart[id];
+            }
+            updateCartBadge();
+            openCart();
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+        function checkout() {
+            const orderData = {
+                user_id: tg.initDataUnsafe?.user?.id,
+                username: tg.initDataUnsafe?.user?.username,
+                items: Object.keys(cart).map(id => ({
+                    product_id: id,
+                    product_name: products.find(p => p.id == id).name,
+                    quantity: cart[id],
+                    price: products.find(p => p.id == id).price
+                })),
+                total: Object.keys(cart).reduce((sum, id) => {
+                    return sum + products.find(p => p.id == id).price * cart[id];
+                }, 0)
+            };
+
+            tg.sendData(JSON.stringify(orderData));
+            tg.close();
+        }
+
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                const filtered = products.filter(p => 
+                    p.name.toLowerCase().includes(query) || 
+                    p.description.toLowerCase().includes(query)
+                );
+                
+                const productsEl = document.getElementById('products');
+                productsEl.innerHTML = filtered.map(product => `
+                    <div class="product-card" onclick="openProduct(${product.id})">
+                        <div class="product-image">${product.emoji}</div>
+                        <div class="product-info">
+                            ${product.oldPrice ? '<div class="badge">СКИДКА</div>' : ''}
+                            <div class="product-name">${product.name}</div>
+                            <div class="product-price">
+                                ${product.price.toLocaleString()} ₽
+                                ${product.oldPrice ? `<span class="product-old-price">${product.oldPrice.toLocaleString()} ₽</span>` : ''}
+                            </div>
+                            <button class="add-to-cart-btn" onclick="event.stopPropagation(); addToCart(${product.id})">
+                                В корзину
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
